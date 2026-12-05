@@ -1,0 +1,10 @@
+node_modules/
+**/node_modules/
+myturn-app/dist/
+backend/data/
+backend/uploads/
+.env
+.vercel
+*.db
+*.db-wal
+*.db-shm

@@ -246,4 +246,51 @@ describe('MyTurn Backend API', () => {
     const afterDel = await req('/api/state', { token: aliceToken })
     assert.equal(afterDel.status, 401)
   })
+
+  it('supports serverless mode with inline receipts and DB-backed jwt_secret', async () => {
+    const app2 = createApp({ dbPath: ':memory:', serverless: true })
+    let s2
+    await new Promise((resolve) => {
+      s2 = app2.listen(0, resolve)
+    })
+    try {
+      const { port } = s2.address()
+      const url2 = `http://127.0.0.1:${port}`
+      const tinyPng =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+
+      const signupRes = await fetch(`${url2}/api/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Sam', email: 'sam@example.com', password: 'password123' }),
+      })
+      assert.equal(signupRes.status, 201)
+      const signupJson = await signupRes.json()
+      const groupId = signupJson.groups[0].id
+
+      const expRes = await fetch(`${url2}/api/groups/${groupId}/expenses`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${signupJson.token}`,
+        },
+        body: JSON.stringify({
+          title: 'Taxi',
+          amt: 50000,
+          payer: 'Sam',
+          split: { Sam: 25000, Rahul: 25000 },
+          date: '2026-12-05',
+          cat: 'Travel',
+          receipt: tinyPng,
+        }),
+      })
+      assert.equal(expRes.status, 201)
+      const expJson = await expRes.json()
+      const taxi = expJson.groups[0].expenses.find((e) => e.title === 'Taxi')
+      assert.equal(taxi.receipt, tinyPng)
+    } finally {
+      await new Promise((resolve) => s2.close(resolve))
+      await app2.locals.db.close()
+    }
+  })
 })

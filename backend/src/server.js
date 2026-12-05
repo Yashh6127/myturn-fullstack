@@ -13,6 +13,6 @@ const app = createApp({
   staticDir: distDir,
 })
 
-app.listen(port, () => {
-  console.log(`MyTurn backend listening on http://localhost:${port}`)
+app.listen(port, '0.0.0.0', () => {
+  console.log(`MyTurn backend listening on http://0.0.0.0:${port}`)
 })

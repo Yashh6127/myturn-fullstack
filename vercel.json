@@ -1,0 +1,10 @@
+{
+  "buildCommand": "npm --prefix myturn-app install && npm --prefix myturn-app run build",
+  "outputDirectory": "myturn-app/dist",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
+  ]
+}

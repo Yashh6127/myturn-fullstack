@@ -4,7 +4,7 @@ import {useStore,net,fmt,equal,today,CATS,wa} from '../store.jsx'
 const NoGroup=()=><div className="card empty">Create a group first. <Link to="/groups/new">Create group</Link></div>
 
 export function GroupPage(){const {user,group:g,addMember,deleteExpense,renameGroup,deleteGroup}=useStore(),nav=useNavigate()
-  const [nm,setNm]=useState(''),[copied,setCopied]=useState(false),[rn,setRn]=useState(''),[msg,setMsg]=useState('')
+  const [nm,setNm]=useState(''),[copied,setCopied]=useState(false),[rn,setRn]=useState(''),[msg,setMsg]=useState(''),[openRec,setOpenRec]=useState({})
   if(!g)return <NoGroup/>
   const n=net(g),tot=g.expenses.reduce((a,e)=>a+e.amt,0),link=location.href.split('#')[0]+'#/join/'+g.id
   const summary=`${g.name} – total ${fmt(tot,g.cur)}\n`+g.members.map(m=>`${m}: ${n[m]<0?'owes '+fmt(n[m],g.cur):n[m]>0?'gets '+fmt(n[m],g.cur):'settled'}`).join('\n')+'\nvia MyTurn'
@@ -17,7 +17,7 @@ export function GroupPage(){const {user,group:g,addMember,deleteExpense,renameGr
     <label htmlFor="il">Invite link</label><input id="il" readOnly value={link} onClick={e=>e.target.select()}/>
     <p style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="sm ghost" onClick={()=>{navigator.clipboard?.writeText(link);setCopied(true)}}>{copied?'Copied':'Copy link'}</button><a className="btn sm" style={{padding:'6px 10px',fontSize:'.68rem'}} href={wa(summary)} target="_blank" rel="noreferrer">Share on WhatsApp</a></p>
     <p className="mute" style={{fontSize:'.8rem'}}>Anyone with this link can preview and join {g.name}.</p></div>
-  <div className="card"><h3>Expense history</h3>{g.expenses.length?[...g.expenses].reverse().map(e=><div className="row" key={e.id}><span>{e.title}<br/><small className="mute">{e.payer} paid · {e.cat} · {e.date} · added by {e.by}</small>{e.receipt&&<><br/><a href={e.receipt} target="_blank" rel="noreferrer">View receipt</a></>}</span>
+  <div className="card"><h3>Expense history</h3>{g.expenses.length?[...g.expenses].reverse().map(e=><div className="row" key={e.id}><span>{e.title}<br/><small className="mute">{e.payer} paid · {e.cat} · {e.date} · added by {e.by}</small>{e.receipt&&(e.receipt.startsWith('data:')?<><br/><button type="button" className="sm ghost" style={{marginTop:4}} onClick={()=>setOpenRec(r=>({...r,[e.id]:!r[e.id]}))}>{openRec[e.id]?'Hide receipt':'View receipt'}</button>{openRec[e.id]&&<div><img className="rec" src={e.receipt} alt={'Receipt for '+e.title}/></div>}</>:<><br/><a href={e.receipt} target="_blank" rel="noreferrer">View receipt</a></>)}</span>
     <span className="r">{fmt(e.amt,g.cur)}<br/><button className="sm ghost" onClick={()=>del(e.id)} aria-label={'Delete '+e.title}>Delete</button></span></div>):<div className="empty">No expenses yet.</div>}
     <p><button className="sm" onClick={()=>nav('/add')}>Add expense</button></p></div></div>
   <div className="card" style={{marginTop:22}}><h3>Group settings</h3><div className="two"><div><label htmlFor="rn">Rename group</label><input id="rn" value={rn} onChange={e=>setRn(e.target.value)} placeholder={g.name}/></div>
